@@ -1,0 +1,37 @@
+x-common: &common
+  build: .
+  image: paper-bot
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "3"}
+
+services:
+  paper-bot:
+    <<: *common
+    environment:
+      TG_TOKEN: ${TG_TOKEN:-}
+      TG_CHAT: ${TG_CHAT:-}
+    volumes: ["./data:/data"]
+  scanner:
+    <<: *common
+    command: python scanner.py run
+    environment:
+      SCAN_TOP: ${SCAN_TOP:-30}
+      SCAN_SYMBOLS: ${SCAN_SYMBOLS:-}
+    volumes: ["./data:/data"]
+  analyzer:
+    <<: *common
+    command: python analyze.py run
+    environment:
+      TG_TOKEN: ${TG_TOKEN:-}
+      TG_CHAT: ${TG_CHAT:-}
+    volumes: ["./data:/data"]
+  web:
+    <<: *common
+    command: uvicorn web:app --host 0.0.0.0 --port 8000
+    environment:
+      ADMIN_USER: ${ADMIN_USER:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: ["./data:/data:ro"]
